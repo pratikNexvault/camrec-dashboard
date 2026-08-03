@@ -19,6 +19,10 @@
   var settings = {};
   var hlsInstances = {};
   var snapTimers = {};
+  var stallTimers = {};
+  var stallTick = {};
+  var camStarted = {};
+  var lastAttempt = {};
   var currentView = "live";
   var currentRec = "e34a";
   var currentLog = "record";
@@ -195,6 +199,8 @@
   function destroyCam(cid) {
     if (hlsInstances[cid]) { try { hlsInstances[cid].destroy(); } catch (e) { } hlsInstances[cid] = null; }
     if (snapTimers[cid]) { clearInterval(snapTimers[cid]); snapTimers[cid] = null; }
+    if (stallTimers[cid]) { clearInterval(stallTimers[cid]); stallTimers[cid] = null; }
+    camStarted[cid] = false;
     var v = $(cams[cid].video);
     v.removeAttribute("src");
     v.load();
@@ -252,15 +258,29 @@
     v.playsInline = true;
 
     var started = false;
-    var onOk = function () { started = true; markOnline(cid); };
-    var onFail = function () { if (!started) startSnapshot(cid); };
+    var onOk = function () { started = true; camStarted[cid] = true; markOnline(cid); };
+    var onFail = function () { if (!started) { camStarted[cid] = false; startSnapshot(cid); } };
 
     if (window.Hls && window.Hls.isSupported()) {
-      var h = new Hls({ enableWorker: false, lowLatencyMode: true });
+      var h = new Hls({
+        enableWorker: false,
+        lowLatencyMode: true,
+        liveSyncDurationCount: 1,
+        liveMaxLatencyDurationCount: 5,
+        liveDurationInfinity: false,
+        manifestLoadingMaxRetry: 2,
+        levelLoadingMaxRetry: 2,
+        fragLoadingMaxRetry: 2,
+        fragLoadingMaxRetryTimeout: 8000
+      });
       hlsInstances[cid] = h;
       h.loadSource(c.url());
       h.attachMedia(v);
-      h.on(Hls.Events.MANIFEST_PARSED, function () { v.play().catch(function () { }); onOk(); });
+      h.on(Hls.Events.MANIFEST_PARSED, function () {
+        try { if (h.liveSyncPosition !== undefined) h.startLoad(h.liveSyncPosition); } catch (e) { }
+        v.play().catch(function () { });
+        onOk();
+      });
       h.on(Hls.Events.ERROR, function (ev, data) {
         if (data && data.fatal) { destroyCam(cid); onFail(); }
       });
@@ -272,6 +292,44 @@
       onFail();
     }
     setTimeout(function () { if (!started) onFail(); }, 12000);
+    lastAttempt[cid] = Date.now();
+    if (!stallTimers[cid]) {
+      stallTimers[cid] = setInterval(function () { monitorTick(cid); }, 1000);
+    }
+  }
+
+  /* Recreate a single camera's HLS player (auto-heal / stall recovery). */
+  function reloadCam(cid) {
+    destroyCam(cid);
+    setupCam(cid);
+  }
+
+  /* Watch each cam: if HLS has not started, retry every 20s; if the video is
+     frozen for ~4s, force a reload and snap back to the live edge. */
+  function monitorTick(cid) {
+    var c = cams[cid];
+    var v = $(c.video);
+    if (!c.configured()) { stallTick[cid] = null; return; }
+    if (!camStarted[cid]) {
+      if (Date.now() - (lastAttempt[cid] || 0) > 20000) {
+        lastAttempt[cid] = Date.now();
+        reloadCam(cid);
+      }
+      return;
+    }
+    if (!v || v.paused || v.ended || v.seeking) { stallTick[cid] = null; return; }
+    var t = v.currentTime;
+    var st = stallTick[cid];
+    if (!st) { stallTick[cid] = { t: t, n: 0 }; return; }
+    if (Math.abs(t - st.t) < 0.05) {
+      st.n++;
+      if (st.n >= 4) {
+        stallTick[cid] = null;
+        reloadCam(cid);
+      }
+    } else {
+      stallTick[cid] = { t: t, n: 0 };
+    }
   }
 
   function initVideo() {
@@ -547,6 +605,9 @@
 
     document.querySelectorAll("#actionbar .tab-link").forEach(function (b) {
       b.onclick = function () { switchView(b.getAttribute("data-view")); };
+    });
+    document.querySelectorAll("[data-back]").forEach(function (b) {
+      b.onclick = function () { switchView("live"); };
     });
     document.querySelectorAll("[data-full]").forEach(function (b) {
       b.onclick = function (e) {

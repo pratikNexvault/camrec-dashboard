@@ -73,7 +73,10 @@
     <section class="panel-view" id="view-recordings">
       <div class="panel-head">
         <h2>📼 Recordings</h2>
-        <button class="btn small" data-refresh="recordings">⟳ Refresh</button>
+        <div class="btn-row">
+          <button class="btn small" data-refresh="recordings">⟳ Refresh</button>
+          <button class="btn small ghost" data-back="live">← LIVE</button>
+        </div>
       </div>
       <div class="cam-tabs">
         <button class="tab active" data-rec="e34a">CAM 01 · CP PLUS</button>
@@ -86,7 +89,10 @@
     <section class="panel-view" id="view-archives">
       <div class="panel-head">
         <h2>☁️ Telegram Archives</h2>
-        <button class="btn small" data-refresh="archives">⟳ Refresh</button>
+        <div class="btn-row">
+          <button class="btn small" data-refresh="archives">⟳ Refresh</button>
+          <button class="btn small ghost" data-back="live">← LIVE</button>
+        </div>
       </div>
       <p class="muted">Recordings uploaded to your Telegram channel automatically. Tap to play (streamed from Telegram).</p>
       <div id="arch-list" class="item-list"></div>
@@ -97,19 +103,25 @@
       <div class="panel-head">
         <h2>📋 System Logs</h2>
         <div class="btn-row">
-          <button class="btn small" data-log="record">Record</button>
-          <button class="btn small" data-log="live">Live</button>
-          <button class="btn small" data-log="tunnel">Tunnel</button>
-          <button class="btn small" data-log="sync">Sync</button>
-          <button class="btn small" data-log="keepalive">Watchdog</button>
+          <button class="btn small ghost" data-back="live">← LIVE</button>
         </div>
+      </div>
+      <div class="btn-row logs-row">
+        <button class="btn small" data-log="record">Record</button>
+        <button class="btn small" data-log="live">Live</button>
+        <button class="btn small" data-log="tunnel">Tunnel</button>
+        <button class="btn small" data-log="sync">Sync</button>
+        <button class="btn small" data-log="keepalive">Watchdog</button>
       </div>
       <pre id="log-out" class="log-box">Select a log…</pre>
     </section>
 
     <!-- ============ SETTINGS ============ -->
     <section class="panel-view" id="view-settings">
-      <div class="panel-head"><h2>⚙️ Settings</h2></div>
+      <div class="panel-head">
+        <h2>⚙️ Settings</h2>
+        <button class="btn small ghost" data-back="live">← LIVE</button>
+      </div>
 
       <div class="card">
         <h3>CAM 02 · QUBO SMART BULLET</h3>
