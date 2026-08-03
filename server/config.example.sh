@@ -36,7 +36,7 @@ WEB_DIR="$BASE_DIR/web"
 STREAM_URL="rtsp://${CAM_USER}:${CAM_PASS}@${CAM_IP}:${RTSP_PORT}/${RTSP_PATH}"
 LIVE_STREAM_URL="rtsp://${CAM_USER}:${CAM_PASS}@${CAM_IP}:${RTSP_PORT}/${RTSP_PATH_SUB}"
 
-# ---- Camera 2: Qubo Smart Bullet (auto-detected; no RTSP documented) ----
+# ---- Camera 2: Qubo Smart Bullet (no RTSP; use the phone screen mirror) ----
 QUBO_ENABLED="0"
 QUBO_IP=""
 QUBO_USER="admin"
@@ -44,6 +44,14 @@ QUBO_PASS=""
 QUBO_RTSP_PORT="554"
 QUBO_RTSP_PATH=""
 QUBO_HTTP_URL=""
+
+# Qubo screen mirror: Qubo has no RTSP/web stream. If the Qubo app is open on
+# THIS phone (screen ON, foreground), qubo-mirror.sh mirrors the display to
+# /qubo/live.m3u8 so the TV dashboard shows it as CAM 2.
+QUBO_MIRROR_ENABLED="0"
+QUBO_MIRROR_BITRATE="2000000"
+QUBO_MIRROR_SEG="5"
+QUBO_MIRROR_WINDOW="4"
 
 if [ -n "$QUBO_IP" ] && [ -n "$QUBO_RTSP_PATH" ]; then
   QUBO_SOURCE="rtsp://${QUBO_USER}:${QUBO_PASS}@${QUBO_IP}:${QUBO_RTSP_PORT}/${QUBO_RTSP_PATH}"

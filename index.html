@@ -112,6 +112,7 @@
         <button class="btn small" data-log="tunnel">Tunnel</button>
         <button class="btn small" data-log="sync">Sync</button>
         <button class="btn small" data-log="keepalive">Watchdog</button>
+        <button class="btn small" data-log="mirror">Mirror</button>
       </div>
       <pre id="log-out" class="log-box">Select a log…</pre>
     </section>
@@ -142,6 +143,13 @@
           <button class="btn ghost" id="q-discover">📡 Auto-Discover Cameras</button>
         </div>
         <div id="discover-out" class="discover-out hidden"></div>
+      </div>
+
+      <div class="card">
+        <h3>📱 Qubo Screen Mirror <span class="muted">(no RTSP — uses this phone)</span></h3>
+        <p class="muted">Qubo has no web/RTSP stream. Keep the Qubo app open on this phone (screen ON, foreground, phone charging) and we mirror it to CAM 02 on the TV.</p>
+        <label class="chk"><input type="checkbox" id="q-mirror"> Enable Screen Mirror → CAM 02</label>
+        <div class="info-row"><span>Mirror status</span><b id="q-mirror-status">--</b></div>
       </div>
 
       <div class="card">
