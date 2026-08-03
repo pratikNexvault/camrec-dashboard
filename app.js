@@ -513,6 +513,12 @@
     $("modal").classList.remove("hidden");
   }
 
+  function goFullscreen(panel) {
+    if (panel.requestFullscreen) panel.requestFullscreen();
+    else if (panel.webkitRequestFullscreen) panel.webkitRequestFullscreen();
+    else if (panel.mozRequestFullScreen) panel.mozRequestFullScreen();
+  }
+
   /* ---------------- actions ---------------- */
 
   function bindActions() {
@@ -543,11 +549,18 @@
       b.onclick = function () { switchView(b.getAttribute("data-view")); };
     });
     document.querySelectorAll("[data-full]").forEach(function (b) {
-      b.onclick = function () {
+      b.onclick = function (e) {
+        e.stopPropagation();
         var panel = $(cams[b.getAttribute("data-full")].panel);
-        if (panel.requestFullscreen) panel.requestFullscreen();
-        else if (panel.webkitRequestFullscreen) panel.webkitRequestFullscreen();
+        goFullscreen(panel);
       };
+    });
+    document.querySelectorAll(".cam-panel video").forEach(function (v) {
+      v.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var panel = v.closest(".cam-panel");
+        goFullscreen(panel);
+      });
     });
     document.querySelectorAll("[data-refresh]").forEach(function (b) {
       b.onclick = function () {
