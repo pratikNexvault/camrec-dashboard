@@ -20,7 +20,11 @@ start_svc() {
 stop_svc() {
   local name=$1
   if is_running "$name"; then
-    kill "$(cat "$PIDS_DIR/$name.pid")" 2>/dev/null
+    local pid
+    pid=$(cat "$PIDS_DIR/$name.pid")
+    kill -TERM -- -"$pid" 2>/dev/null || kill "$pid" 2>/dev/null
+    sleep 1
+    kill -KILL -- -"$pid" 2>/dev/null
     rm -f "$PIDS_DIR/$name.pid"
     echo "$name stopped"
   else
@@ -51,7 +55,7 @@ case "$1" in
     stop_svc record
     stop_svc live
     stop_svc tunnel
-    pkill -f httpserver.py 2>/dev/null
+    pkill -f "httpserver.py" 2>/dev/null
     rm -f "$PIDS_DIR/httpserver.pid"
     echo "all stopped"
     ;;

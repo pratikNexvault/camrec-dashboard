@@ -12,6 +12,13 @@ INTERVAL="${1:-10}"
 
 is_running() { [ -f "$PIDS_DIR/$1.pid" ] && kill -0 "$(cat "$PIDS_DIR/$1.pid")" 2>/dev/null; }
 
+kill_group() {
+  local pid=$1
+  kill -TERM -- -"$pid" 2>/dev/null || kill "$pid" 2>/dev/null
+  sleep 1
+  kill -KILL -- -"$pid" 2>/dev/null
+}
+
 ensure() {
   local name=$1; shift
   if is_running "$name"; then return; fi
@@ -28,7 +35,7 @@ ensure_qubo() {
   else
     for n in record_qubo live_qubo; do
       if is_running "$n"; then
-        kill "$(cat "$PIDS_DIR/$n.pid")" 2>/dev/null
+        kill_group "$(cat "$PIDS_DIR/$n.pid")"
         rm -f "$PIDS_DIR/$n.pid"
         echo "$(date '+%F %T') stopped $n (qubo disabled)" >> "$LOG_DIR/keepalive.log"
       fi

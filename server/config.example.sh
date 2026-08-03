@@ -23,7 +23,9 @@ GH_PATH="live_url.txt"
 
 # ---- storage ----
 RETENTION_DAYS=14
-SEGMENT_SECONDS=240
+# 90s segments keep files ~13MB — under Telegram's 20MB download limit,
+# so archive playback via /drive/ proxy always works.
+SEGMENT_SECONDS=90
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RECORD_DIR="$BASE_DIR/record/e34a"
 LIVE_DIR="$BASE_DIR/live/e34a"

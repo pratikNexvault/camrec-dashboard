@@ -35,8 +35,10 @@ for f in "$R_DIR"/*.mp4; do
   if [ "$(find "$f" -mmin +"$MIN_AGE_MIN" 2>/dev/null)" ]; then
     if [ "$(head -c 4096 "$f" | grep -c moov)" -eq 0 ]; then
       tmp="${f}.fast.mp4"
+      orig_mtime=$(stat -c %Y "$f")
       if ffmpeg -hide_banner -loglevel error -y -i "$f" -c copy -movflags +faststart "$tmp" 2>>"$SLOG"; then
         mv -f "$tmp" "$f"
+        touch -d "@$orig_mtime" "$f"
         log "faststart remux: $(basename "$f")"
       else
         rm -f "$tmp"
