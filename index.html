@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAMREC SECURITY — Live Monitoring</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- Slim top bar -->
+  <header id="topbar">
+    <div class="logo">
+      <span class="logo-dot"></span>
+      <span class="logo-txt">CAMREC</span>
+      <span class="logo-sub">SECURITY SYSTEM</span>
+    </div>
+    <div class="top-status">
+      <span class="chip" id="chip-rec">● REC STOPPED</span>
+      <span class="chip" id="chip-live">● LIVE --</span>
+      <span class="chip" id="chip-tunnel">○ TUNNEL --</span>
+      <span class="chip" id="chip-disk">DISK --</span>
+      <span class="chip" id="chip-tg">TG --</span>
+      <span class="clock" id="clock">--:--:--</span>
+    </div>
+  </header>
+
+  <!-- Starting banner (hidden when all services are up) -->
+  <div id="start-banner" class="hidden">
+    <div class="banner-inner">
+      <span class="spinner"></span>
+      <span id="banner-text">Starting services automatically…</span>
+      <button id="banner-dismiss">✕</button>
+    </div>
+  </div>
+
+  <main id="views">
+
+    <!-- ============ LIVE SPLIT VIEW (TV) ============ -->
+    <section class="split-view active" id="view-live">
+      <div class="cam-panel" id="panel-cam1">
+        <video id="v1" autoplay muted playsinline></video>
+        <div class="cam-label" id="label-cam1"><b class="rec-dot"></b> CAM 01 · CP PLUS</div>
+        <div class="cam-badge live">LIVE</div>
+        <div class="cam-time" id="ts1"></div>
+        <div class="cam-full" title="Fullscreen" data-full="cam1">⛶</div>
+        <div class="cam-offline" id="off1">
+          <div class="off-icon">📷</div>
+          <div class="off-title">CAM 01 · CP PLUS</div>
+          <div class="off-msg">OFFLINE — checking…</div>
+        </div>
+      </div>
+
+      <div class="split-line"></div>
+
+      <div class="cam-panel" id="panel-cam2">
+        <video id="v2" autoplay muted playsinline></video>
+        <div class="cam-label" id="label-cam2"><b class="rec-dot"></b> CAM 02 · QUBO</div>
+        <div class="cam-badge live">LIVE</div>
+        <div class="cam-time" id="ts2"></div>
+        <div class="cam-full" title="Fullscreen" data-full="cam2">⛶</div>
+        <div class="cam-offline" id="off2">
+          <div class="off-icon">🔒</div>
+          <div class="off-title">CAM 02 · QUBO</div>
+          <div class="off-msg" id="off2-msg">NOT CONFIGURED — open Settings</div>
+          <button id="btn-config2" class="off-btn">⚙ CONFIGURE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RECORDINGS ============ -->
+    <section class="panel-view" id="view-recordings">
+      <div class="panel-head">
+        <h2>📼 Recordings</h2>
+        <button class="btn small" data-refresh="recordings">⟳ Refresh</button>
+      </div>
+      <div class="cam-tabs">
+        <button class="tab active" data-rec="e34a">CAM 01 · CP PLUS</button>
+        <button class="tab" data-rec="qubo">CAM 02 · QUBO</button>
+      </div>
+      <div id="rec-list" class="item-list"></div>
+    </section>
+
+    <!-- ============ TELEGRAM ARCHIVES ============ -->
+    <section class="panel-view" id="view-archives">
+      <div class="panel-head">
+        <h2>☁️ Telegram Archives</h2>
+        <button class="btn small" data-refresh="archives">⟳ Refresh</button>
+      </div>
+      <p class="muted">Recordings uploaded to your Telegram channel automatically. Tap to play (streamed from Telegram).</p>
+      <div id="arch-list" class="item-list"></div>
+    </section>
+
+    <!-- ============ LOGS ============ -->
+    <section class="panel-view" id="view-logs">
+      <div class="panel-head">
+        <h2>📋 System Logs</h2>
+        <div class="btn-row">
+          <button class="btn small" data-log="record">Record</button>
+          <button class="btn small" data-log="live">Live</button>
+          <button class="btn small" data-log="tunnel">Tunnel</button>
+          <button class="btn small" data-log="sync">Sync</button>
+          <button class="btn small" data-log="keepalive">Watchdog</button>
+        </div>
+      </div>
+      <pre id="log-out" class="log-box">Select a log…</pre>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="panel-view" id="view-settings">
+      <div class="panel-head"><h2>⚙️ Settings</h2></div>
+
+      <div class="card">
+        <h3>CAM 02 · QUBO SMART BULLET</h3>
+        <p class="muted">Qubo is a cloud camera. Power it ON and connect to the same WiFi, then enter its LAN details below (find IP in Qubo app → Device Info / router client list). Auto-Discover can also find it.</p>
+        <label class="chk"><input type="checkbox" id="q-enabled"> Enable Camera 2 (Qubo)</label>
+        <div class="grid2">
+          <label>Name<input type="text" id="q-name" value="QUBO"></label>
+          <label>IP Address<input type="text" id="q-ip" placeholder="192.168.29.85"></label>
+          <label>RTSP Port<input type="text" id="q-port" value="5543"></label>
+          <label>Username<input type="text" id="q-user" value="admin"></label>
+          <label>Password<input type="text" id="q-pass" placeholder="camera password"></label>
+          <label>RTSP Path<input type="text" id="q-path" placeholder="TOKEN/live/channel0"></label>
+        </div>
+        <label>HTTP / MJPEG URL (fallback, optional)<input type="text" id="q-http" placeholder="http://IP:80/videostream.cgi"></label>
+        <div class="btn-row">
+          <button class="btn" id="q-save">💾 Save Camera 2</button>
+          <button class="btn ghost" id="q-test">🧪 Test Stream</button>
+          <button class="btn ghost" id="q-discover">📡 Auto-Discover Cameras</button>
+        </div>
+        <div id="discover-out" class="discover-out hidden"></div>
+      </div>
+
+      <div class="card">
+        <h3>Telegram</h3>
+        <div class="info-row"><span>Channel / Chat ID</span><b id="tg-chat">--</b></div>
+        <div class="info-row"><span>Bot status</span><b id="tg-ok">--</b></div>
+        <div class="info-row"><span>Last sync</span><b id="tg-last">--</b></div>
+        <button class="btn" id="btn-sync">☁️ Upload Recordings to Telegram Now</button>
+      </div>
+
+      <div class="card">
+        <h3>Live Access</h3>
+        <div class="info-row"><span>Tunnel URL</span><b id="s-live-url" class="mono"></b></div>
+        <div class="info-row"><span>Config repo</span><b id="s-repo" class="mono"></b></div>
+        <button class="btn ghost" id="btn-copy-url">📋 Copy Tunnel URL</button>
+      </div>
+
+      <div class="card">
+        <h3>About</h3>
+        <p class="muted">CamRec Security v2 — runs fully in the background. Recording + Telegram upload continue automatically even when this page is closed, as long as the server is powered on.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom action bar (auto-hides on TV) -->
+  <nav id="actionbar">
+    <button class="btn act" id="btn-start">▶ START ALL</button>
+    <button class="btn act warn" id="btn-stop">■ STOP</button>
+    <button class="btn act" id="btn-sync2">☁ SYNC</button>
+    <span class="sep"></span>
+    <button class="btn tab-link active" data-view="live">🖥 LIVE</button>
+    <button class="btn tab-link" data-view="recordings">📼 REC</button>
+    <button class="btn tab-link" data-view="archives">☁ ARCH</button>
+    <button class="btn tab-link" data-view="logs">📋 LOG</button>
+    <button class="btn tab-link" data-view="settings">⚙ SET</button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Fullscreen modal for recordings -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <video id="m-video" controls playsinline></video>
+      <button id="modal-close" class="btn">✕ Close</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="hls.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
