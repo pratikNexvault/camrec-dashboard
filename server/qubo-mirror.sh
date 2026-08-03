@@ -15,10 +15,17 @@ SCREENREC="/system/bin/screenrecord"
 BITRATE="${QUBO_MIRROR_BITRATE:-2000000}"
 SEG="${QUBO_MIRROR_SEG:-5}"
 WIN="${QUBO_MIRROR_WINDOW:-4}"
+CROP="${QUBO_MIRROR_CROP:-}"
+SCALE="${QUBO_MIRROR_SCALE:-480}"
 TMPDIR="$CACHE_DIR/mirror"
 WINDOW_FILE="$CACHE_DIR/mirror_window"
 
 mkdir -p "$DIR" "$TMPDIR"
+
+VF="scale=w=$SCALE:h=$SCALE:force_original_aspect_ratio=decrease"
+if [ -n "$CROP" ]; then
+  VF="crop=$CROP,$VF"
+fi
 
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
 
@@ -50,11 +57,11 @@ while true; do
 
   chunk="$DIR/chunk_$(printf '%05d' "$seq").ts"
   if ! ffmpeg -y -loglevel error -i "$tmp" -map 0:v:0 \
-       -vf "scale=w=480:h=480:force_original_aspect_ratio=decrease" \
+       -vf "$VF" \
        -c:v libx264 -preset veryfast -tune zerolatency -crf 30 -g 30 -sc_threshold 0 \
        -force_key_frames "expr:gte(t,n_forced*2)" \
        -f mpegts "$chunk" \
-       -map 0:v:0 -vf "scale=w=480:h=480:force_original_aspect_ratio=decrease,fps=1" \
+       -map 0:v:0 -vf "$VF,fps=1" \
        -c:v mjpeg -q:v 5 -f image2 -update 1 -y "$DIR/snapshot.jpg"; then
     log "ffmpeg chunk encode failed"
     rm -f "$tmp"

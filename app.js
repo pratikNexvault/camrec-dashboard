@@ -489,6 +489,8 @@
       $("q-path").value = c.path || "";
       $("q-http").value = c.http || "";
       $("q-mirror").checked = !!c.mirror_enabled;
+      $("q-mirror-crop").value = c.mirror_crop || "";
+      $("q-mirror-scale").value = c.mirror_scale || "480";
       $("q-mirror-status").textContent = c.mirror
         ? "RUNNING ✓ — streaming this phone's screen"
         : (c.mirror_enabled ? "starting…" : "stopped — enable below to start");
@@ -517,7 +519,9 @@
       pass: $("q-pass").value,
       path: $("q-path").value.trim(),
       http: $("q-http").value.trim(),
-      mirror_enabled: $("q-mirror").checked
+      mirror_enabled: $("q-mirror").checked,
+      mirror_crop: $("q-mirror-crop").value.trim(),
+      mirror_scale: $("q-mirror-scale").value.trim()
     };
     if (body.enabled && !body.ip) { toast("Camera 2 enabled par IP chahiye!", "err"); return; }
     api("/api/cam2", { method: "POST", body: body }).then(function (r) {

@@ -149,6 +149,10 @@
         <h3>📱 Qubo Screen Mirror <span class="muted">(no RTSP — uses this phone)</span></h3>
         <p class="muted">Qubo has no web/RTSP stream. Keep the Qubo app open on this phone (screen ON, foreground, phone charging) and we mirror it to CAM 02 on the TV.</p>
         <label class="chk"><input type="checkbox" id="q-mirror"> Enable Screen Mirror → CAM 02</label>
+        <div class="grid2">
+          <label>Crop (video-only, W:H:X:Y)<input type="text" id="q-mirror-crop" placeholder="empty = full screen, e.g. 1080:1920:0:180"></label>
+          <label>Max size (pixels)<input type="text" id="q-mirror-scale" value="480"></label>
+        </div>
         <div class="info-row"><span>Mirror status</span><b id="q-mirror-status">--</b></div>
       </div>
 
