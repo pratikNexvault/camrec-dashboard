@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAMREC TV — Launcher</title>
+<style>
+  :root{
+    --bg:#0a0e14;
+    --card:#131a24;
+    --card-hi:#1c2735;
+    --accent:#22c55e;
+    --accent-2:#38bdf8;
+    --text:#e5e7eb;
+    --dim:#64748b;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(1200px 700px at 50% -10%, #14202e 0%, var(--bg) 55%);
+    color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    display:flex;flex-direction:column;align-items:center;
+    justify-content:center;min-height:100vh;padding:24px;
+  }
+  .logo{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .logo-dot{width:14px;height:14px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 14px var(--accent)}
+  .logo-txt{font-size:22px;font-weight:800;letter-spacing:3px}
+  .logo-sub{font-size:13px;color:var(--dim);letter-spacing:4px}
+  h1{font-size:clamp(22px,4vw,34px);margin:14px 0 6px;text-align:center}
+  .sub{color:var(--dim);font-size:15px;text-align:center;margin-bottom:34px}
+  .grid{display:grid;grid-template-columns:1fr;gap:18px;width:100%;max-width:560px}
+  .btn{
+    display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+    background:var(--card);border:2px solid transparent;border-radius:18px;
+    padding:26px 28px;cursor:pointer;color:var(--text);text-align:left;
+    transition:transform .12s ease,background .12s ease,border-color .12s ease;
+    outline:none;width:100%;
+  }
+  .btn .b-top{display:flex;align-items:center;gap:14px;width:100%}
+  .btn .ico{font-size:30px;line-height:1}
+  .btn .b-title{font-size:clamp(20px,3vw,26px);font-weight:700;flex:1}
+  .btn .b-desc{font-size:14px;color:var(--dim)}
+  .btn .b-tag{font-size:11px;font-weight:700;letter-spacing:1px;color:#fff;
+    padding:3px 10px;border-radius:999px}
+  .btn.primary .b-tag{background:var(--accent)}
+  .btn.secondary .b-tag{background:var(--accent-2)}
+  .btn:hover,.btn:focus,.btn:active{
+    background:var(--card-hi);transform:translateY(-2px);
+    border-color:var(--accent);
+  }
+  .btn.primary{border-color:var(--accent)}
+  .hint{color:var(--dim);font-size:13px;margin-top:34px;text-align:center;line-height:1.7}
+  .kbd{display:inline-block;background:var(--card-hi);border-radius:6px;
+    padding:2px 8px;font-weight:700;color:#cbd5e1;margin:0 2px}
+</style>
+</head>
+<body>
+
+  <div class="logo">
+    <span class="logo-dot"></span>
+    <span class="logo-txt">CAMREC</span>
+    <span class="logo-sub">TV LAUNCHER</span>
+  </div>
+  <h1>Select a screen</h1>
+  <p class="sub">Use ▲▼ on the remote, then press OK</p>
+
+  <div class="grid">
+    <button class="btn primary" id="btn-ezykam">
+      <span class="b-top">
+        <span class="ico">📹</span>
+        <span class="b-title">ezyKam+ Live</span>
+        <span class="b-tag">LIVE VIEW</span>
+      </span>
+      <span class="b-desc">Open CP Plus cloud viewer (web.ezykam.com) — fullscreen</span>
+    </button>
+
+    <button class="btn secondary" id="btn-dash">
+      <span class="b-top">
+        <span class="ico">🖥️</span>
+        <span class="b-title">CamRec Dashboard</span>
+        <span class="b-tag">SYSTEM</span>
+      </span>
+      <span class="b-desc">Recordings, drive status &amp; system controls</span>
+    </button>
+  </div>
+
+  <p class="hint">
+    <span class="kbd">OK</span> open &nbsp;·&nbsp; <span class="kbd">▲▼</span> move &nbsp;·&nbsp;
+    <span class="kbd">BACK</span> come back here<br>
+    ezyKam runs fullscreen in a new window — hold back to return.
+  </p>
+
+<script>
+(function(){
+  function openEzykam(){
+    // x-frame-options: deny => can't embed, open in new window fullscreen
+    var w = window.open("https://web.ezykam.com/login", "_blank", "fullscreen=yes,noopener");
+    if(!w){
+      // TV browsers sometimes block window.open -> fallback to same-tab nav
+      window.location.href = "https://web.ezykam.com/login";
+    }
+  }
+  function openDash(){
+    window.location.href = "./index.html";
+  }
+
+  var be = document.getElementById("btn-ezykam");
+  var bd = document.getElementById("btn-dash");
+  be.addEventListener("click", openEzykam);
+  bd.addEventListener("click", openDash);
+
+  // Remote D-pad support: LEFT/RIGHT select between the two, ENTER activates
+  var btns = [be, bd];
+  var idx = 0;
+  function focusBtn(n){
+    idx = (n + btns.length) % btns.length;
+    btns[idx].focus();
+  }
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowDown" || e.key === "ArrowRight"){ e.preventDefault(); focusBtn(idx+1); }
+    else if(e.key === "ArrowUp" || e.key === "ArrowLeft"){ e.preventDefault(); focusBtn(idx-1); }
+    else if(e.key === "Enter" || e.key === " "){ e.preventDefault(); btns[idx].click(); }
+  });
+  focusBtn(0);
+})();
+</script>
+</body>
+</html>
