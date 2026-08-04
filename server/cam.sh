@@ -42,6 +42,8 @@ start_supervisor() {
 
 qubo_ready() { [ "$QUBO_ENABLED" = "1" ] && [ -n "$QUBO_IP" ]; }
 
+p2p_ready() { [ "$P2P_ENABLED" = "1" ] && [ -n "$P2P_SN" ]; }
+
 case "$1" in
   start)
     start_supervisor
@@ -55,6 +57,7 @@ case "$1" in
     stop_svc record
     stop_svc live
     stop_svc tunnel
+    stop_svc p2p_bridge
     pkill -f "httpserver.py" 2>/dev/null
     rm -f "$PIDS_DIR/httpserver.pid"
     echo "all stopped"
@@ -63,6 +66,16 @@ case "$1" in
     "$(dirname "$0")/cam.sh" stop
     sleep 2
     "$(dirname "$0")/cam.sh" start
+    ;;
+  start_p2p)
+    if p2p_ready; then
+      start_svc p2p_bridge "$(dirname "$0")/p2p-bridge.sh"
+    else
+      echo "P2P not configured; set P2P_ENABLED=1 and P2P_SN first"
+    fi
+    ;;
+  stop_p2p)
+    stop_svc p2p_bridge
     ;;
   start_qubo)
     if qubo_ready; then
@@ -77,7 +90,7 @@ case "$1" in
     stop_svc live_qubo
     ;;
   status)
-    for n in supervisor record live httpserver tunnel record_qubo live_qubo; do
+    for n in supervisor record live httpserver tunnel p2p_bridge record_qubo live_qubo; do
       if is_running "$n"; then echo "$n: RUNNING"; else echo "$n: STOPPED"; fi
     done
     echo "--- live segments (e34a):"
@@ -100,6 +113,6 @@ case "$1" in
     tail -15 "$LOG_DIR/tunnel.log" 2>/dev/null
     ;;
   *)
-    echo "Usage: $0 {start|stop|restart|status|sync [cam]|log|start_qubo|stop_qubo}"
+    echo "Usage: $0 {start|stop|restart|status|sync [cam]|log|start_qubo|stop_qubo|start_p2p|stop_p2p}"
     ;;
 esac

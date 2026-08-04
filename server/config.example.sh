@@ -63,4 +63,15 @@ QUBO_LIVE_SOURCE="$QUBO_SOURCE"
 QUBO_RECORD_DIR="$BASE_DIR/record/qubo"
 QUBO_LIVE_DIR="$BASE_DIR/live/qubo"
 
+# ---- P2P mode (remote box): camera reached through dh-p2p tunnels ----
+# dh-p2p is single-client, so we run TWO tunnels:
+#   record tunnel -> 127.0.0.1:P2P_RECORD_PORT (main stream, used by record.sh)
+#   live tunnel   -> 127.0.0.1:P2P_LIVE_PORT    (sub stream,  used by live.sh)
+# Enable on the AWS box: P2P_ENABLED=1 + P2P_SN=<camera serial>
+P2P_ENABLED="0"
+P2P_SN=""
+P2P_RECORD_PORT="1554"
+P2P_LIVE_PORT="1555"
+P2P_REMOTE_PORT="554"
+
 mkdir -p "$RECORD_DIR" "$LIVE_DIR" "$QUBO_RECORD_DIR" "$QUBO_LIVE_DIR" "$LOG_DIR" "$CACHE_DIR" "$WEB_DIR"

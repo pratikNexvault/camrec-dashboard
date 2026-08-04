@@ -43,12 +43,25 @@ ensure_qubo() {
   fi
 }
 
+ensure_p2p_bridge() {
+  if [ "$P2P_ENABLED" = "1" ] && [ -n "$P2P_SN" ]; then
+    ensure p2p_bridge "$BASE_DIR/p2p-bridge.sh"
+  else
+    if is_running p2p_bridge; then
+      kill_group "$(cat "$PIDS_DIR/p2p_bridge.pid")"
+      rm -f "$PIDS_DIR/p2p_bridge.pid"
+      echo "$(date '+%F %T') stopped p2p_bridge (p2p disabled)" >> "$LOG_DIR/keepalive.log"
+    fi
+  fi
+}
+
 if [ "$1" = "ensure-once" ]; then
   ensure record "$BASE_DIR/record.sh"
   ensure live "$BASE_DIR/live.sh"
   ensure httpserver "python3" "$BASE_DIR/httpserver.py"
   ensure tunnel "$BASE_DIR/tunnel.sh"
   ensure_qubo
+  ensure_p2p_bridge
   exit 0
 fi
 
@@ -61,5 +74,6 @@ while true; do
   ensure httpserver "python3" "$BASE_DIR/httpserver.py"
   ensure tunnel "$BASE_DIR/tunnel.sh"
   ensure_qubo
+  ensure_p2p_bridge
   sleep "$INTERVAL"
 done
