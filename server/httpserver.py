@@ -34,7 +34,7 @@ QUBO_RECORD_DIR = os.path.join(BASE, "record", "qubo")
 CACHE_DIR = os.path.join(BASE, "cache")
 LOG_DIR = os.path.join(BASE, "logs")
 PIDS_DIR = os.path.join(LOG_DIR, "pids")
-CONFIG = os.path.join(BASE, "config.sh")
+CONFIG = os.path.join(LOG_DIR, "config.cache.sh")
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8090
 CACHE_MAX_MB = 4096
 
@@ -101,7 +101,21 @@ def set_config(key, value):
         _config_cache["t"] = 0
 
 
+def push_config():
+    """Push the cached config back to the private repo (async, best-effort)."""
+    script = os.path.join(BASE, "push-config.sh")
+    if os.path.isfile(script):
+        try:
+            subprocess.Popen(["bash", script],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+        except Exception:
+            pass
+
+
 def qubo_configured(cfg):
+    if cfg.get("QUBO_MIRROR_ENABLED") == "1":
+        return True
     return cfg.get("QUBO_ENABLED") == "1" and bool(cfg.get("QUBO_IP"))
 
 
@@ -129,6 +143,16 @@ def live_url():
         with open(os.path.join(LOG_DIR, "live_url.txt")) as f:
             return f.read().strip()
     except OSError:
+        return ""
+
+
+def build_stream_url(cfg, sub=False):
+    try:
+        path = cfg.get("RTSP_PATH_SUB" if sub else "RTSP_PATH", "")
+        return "rtsp://{}:{}@{}:{}/{}".format(
+            cfg.get("CAM_USER", ""), cfg.get("CAM_PASS", ""),
+            cfg.get("CAM_IP", ""), cfg.get("RTSP_PORT", ""), path)
+    except Exception:
         return ""
 
 
@@ -395,6 +419,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             "tunnel": service_up("tunnel"),
             "record_qubo": service_up("record_qubo"),
             "live_qubo": service_up("live_qubo"),
+            "qubo_mirror": service_up("qubo_mirror"),
         }
         data = {
             "ok": True,
@@ -408,8 +433,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             "time": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
         djson = os.path.join(LIVE_DIR, "drive.json")
+        archive_count = 0
         if os.path.isfile(djson):
             data["last_sync"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(os.path.getmtime(djson)))
+            try:
+                archive_count = len(json.load(open(djson, encoding="utf-8")))
+            except Exception:
+                archive_count = 0
+        data["archive_count"] = archive_count
         self._send_json(data)
 
     def _api_start(self):
@@ -422,9 +453,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def _api_sync(self):
         cfg = read_config()
-        procs = [["/bin/bash", os.path.join(BASE, "sync.sh"), "e34a"]]
+        procs = [["bash", os.path.join(BASE, "sync.sh"), "e34a"]]
         if qubo_configured(cfg):
-            procs.append(["/bin/bash", os.path.join(BASE, "sync.sh"), "qubo"])
+            procs.append(["bash", os.path.join(BASE, "sync.sh"), "qubo"])
         for p in procs:
             subprocess.Popen(p, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              start_new_session=True)
@@ -433,7 +464,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def _api_logs(self):
         name = self.path.split("log=", 1)[1].split("&")[0] if "log=" in self.path else "record"
         whitelist = ["record", "record_qubo", "live", "live_qubo", "tunnel",
-                     "sync", "sync_qubo", "keepalive", "autodetect", "cloudflared"]
+                     "sync", "sync_qubo", "keepalive", "autodetect", "cloudflared",
+                     "mirror", "verify", "fixurl", "config", "boot"]
         if name not in whitelist:
             self._send_json({"log": []})
             return
@@ -464,6 +496,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             "user": cfg.get("QUBO_USER", "admin"),
             "path": cfg.get("QUBO_RTSP_PATH", ""),
             "http": cfg.get("QUBO_HTTP_URL", ""),
+            "mirror_enabled": cfg.get("QUBO_MIRROR_ENABLED") == "1",
+            "mirror": service_up("qubo_mirror"),
+            "mirror_crop": cfg.get("QUBO_MIRROR_CROP", ""),
+            "mirror_scale": cfg.get("QUBO_MIRROR_SCALE", "480"),
         })
 
     def _api_cam2_post(self):
@@ -473,7 +509,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except Exception:
             body = {}
         enabled = "1" if body.get("enabled") else "0"
+        mirror = "1" if body.get("mirror_enabled") else "0"
         set_config("QUBO_ENABLED", enabled)
+        set_config("QUBO_MIRROR_ENABLED", mirror)
+        set_config("QUBO_MIRROR_CROP", body.get("mirror_crop", "").strip())
+        if body.get("mirror_scale"):
+            set_config("QUBO_MIRROR_SCALE", str(body.get("mirror_scale")).strip())
         set_config("QUBO_IP", body.get("ip", "").strip())
         set_config("QUBO_USER", body.get("user", "admin"))
         set_config("QUBO_RTSP_PORT", body.get("port", "554"))
@@ -481,20 +522,81 @@ class Handler(http.server.BaseHTTPRequestHandler):
         set_config("QUBO_HTTP_URL", body.get("http", "").strip())
         if body.get("pass"):
             set_config("QUBO_PASS", body.get("pass"))
-        # restart qubo services if now enabled
-        if enabled == "1" and body.get("ip"):
-            subprocess.Popen(["/bin/bash", os.path.join(BASE, "cam.sh"), "start_qubo"],
+        # start whichever cam2 mode is active
+        if mirror == "1":
+            subprocess.Popen(["bash", os.path.join(BASE, "cam.sh"), "start_mirror"],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              start_new_session=True)
+        elif enabled == "1" and body.get("ip"):
+            subprocess.Popen(["bash", os.path.join(BASE, "cam.sh"), "start_qubo"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+        push_config()
         self._send_json({"success": True, "message": "Camera 2 saved"})
+
+
+    def _api_cam1_get(self):
+        cfg = read_config()
+        self._send_json({
+            "name": cfg.get("CAM_NAME", "CAM 1"),
+            "ip": cfg.get("CAM_IP", ""),
+            "port": cfg.get("RTSP_PORT", "5543"),
+            "user": cfg.get("CAM_USER", "admin"),
+            "path": cfg.get("RTSP_PATH", ""),
+            "path_sub": cfg.get("RTSP_PATH_SUB", ""),
+            "stream_url": build_stream_url(cfg),
+        })
+
+    def _api_cam1_post(self):
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(n).decode() or "{}")
+        except Exception:
+            body = {}
+        ip = body.get("ip", "").strip()
+        path = body.get("path", "").strip()
+        if not ip:
+            self._send_json({"success": False, "message": "IP chahiye!"})
+            return
+        if ip and ip != read_config().get("CAM_IP"):
+            set_config("CAM_IP", ip)
+        if body.get("port", "").strip():
+            set_config("RTSP_PORT", body.get("port").strip())
+        if body.get("user", "").strip():
+            set_config("CAM_USER", body.get("user").strip())
+        if body.get("pass"):
+            set_config("CAM_PASS", body.get("pass"))
+        if path:
+            set_config("RTSP_PATH", path)
+            if path.endswith("channel0"):
+                set_config("RTSP_PATH_SUB", path[:-1] + "1")
+            elif path.endswith("channel1"):
+                set_config("RTSP_PATH_SUB", path)
+        elif body.get("path_sub", "").strip():
+            set_config("RTSP_PATH_SUB", body.get("path_sub").strip())
+        push_config()
+        subprocess.Popen(["bash", os.path.join(BASE, "cam.sh"), "restart-cam1"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+        self._send_json({"success": True, "message": "Camera 1 saved + synced to repo"})
 
     def _api_settings(self):
         cfg = read_config()
         self._send_json({
             "live_url": live_url(),
             "repo": "{}/{}".format(cfg.get("GH_OWNER", ""), cfg.get("GH_REPO", "")),
+            "cfg_repo": "{}/{}".format(cfg.get("CFG_OWNER", "") or "pratikNexvault",
+                                       cfg.get("CFG_REPO", "") or "camrec-config"),
             "telegram_chat": cfg.get("TG_CHAT", ""),
             "telegram_ok": telegram_ok(),
+            "cam1": {
+                "name": cfg.get("CAM_NAME", "CAM 1"),
+                "ip": cfg.get("CAM_IP", ""),
+                "port": cfg.get("RTSP_PORT", "5543"),
+                "path": cfg.get("RTSP_PATH", ""),
+                "path_sub": cfg.get("RTSP_PATH_SUB", ""),
+                "stream_url": build_stream_url(cfg),
+            },
         })
 
     def _api_list(self, cam):
@@ -536,6 +638,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._api_settings()
         if path in ("/api/cam2", "/api/cam2/"):
             return self._api_cam2_get()
+        if path in ("/api/cam1", "/api/cam1/"):
+            return self._api_cam1_get()
         if path in ("/api/discover", "/api/discover/"):
             return self._api_discover()
         if path.startswith("/api/logs"):
@@ -602,6 +706,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._api_sync()
         if path in ("/api/cam2", "/api/cam2/"):
             return self._api_cam2_post()
+        if path in ("/api/cam1", "/api/cam1/"):
+            return self._api_cam1_post()
         self._send_json({"error": "not found"}, 404)
 
 

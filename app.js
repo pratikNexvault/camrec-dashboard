@@ -148,22 +148,47 @@
     });
   }
 
+  var starting = false;      // guard: don't spam /api/start
+  var startRetries = 0;      // retry count when server is unreachable
+  var lastStartAt = 0;       // cooldown: don't re-POST /api/start too often
+  var START_COOLDOWN_MS = 20000;
+
+  function allUp(s) {
+    var sv = (s && s.services) || {};
+    return !!(sv.record && sv.live && sv.server && sv.tunnel);
+  }
+
+  // Called on every poll. Keeps trying until every service is up.
   function autoStart() {
+    if (!base || starting) return;
     return refreshStatus().then(function (s) {
       if (!s) {
-        toast("Server not reachable yet — retrying…", "err");
+        // Server not reachable yet — it may have been off. Retry, it will
+        // succeed once the device serving /api/start is up.
+        if (startRetries++ < 6) {
+          $("start-banner").classList.remove("hidden");
+          $("banner-text").textContent = "Looking for camera server… (retry " + startRetries + "/6)";
+          setTimeout(autoStart, 5000);
+        } else {
+          $("banner-text").textContent = "Camera server offline. Open this page again once it is on.";
+          startRetries = 0;
+        }
         return;
       }
-      var sv = s.services || {};
-      var need = !(sv.record && sv.live && sv.server && sv.tunnel);
-      if (need) {
-        $("start-banner").classList.remove("hidden");
-        $("banner-text").textContent = "Auto-starting all services in background…";
-        toast("Auto-starting services…", "");
-        return api("/api/start", { method: "POST" }).then(function () {
-          setTimeout(refreshStatus, 4000);
-        }).catch(function () { });
-      }
+      startRetries = 0;
+      if (allUp(s)) return;
+      if (Date.now() - lastStartAt < START_COOLDOWN_MS) return;   // still starting up
+      starting = true;
+      lastStartAt = Date.now();
+      $("start-banner").classList.remove("hidden");
+      $("banner-text").textContent = "Auto-starting all services in background…";
+      toast("Auto-starting services…", "");
+      return api("/api/start", { method: "POST" }).then(function () {
+        setTimeout(function () { starting = false; refreshStatus(); }, 5000);
+      }).catch(function () {
+        starting = false;
+        setTimeout(autoStart, 5000);
+      });
     });
   }
 
@@ -182,8 +207,9 @@
     chip("chip-live", sv.live ? "on" : "off", (sv.live ? "● LIVE" : "○ LIVE OFF"));
     chip("chip-tunnel", sv.tunnel ? "on" : "off", (sv.tunnel ? "● TUNNEL" : "○ TUNNEL OFF"));
     var disk = status.disk_free_mb;
-    chip("chip-disk", disk > 3000 ? "on" : disk > 800 ? "warn" : "off", "DISK " + fmtBytes(disk * 1048576));
-    chip("chip-tg", status.telegram_ok ? "on" : "off", status.telegram_ok ? "● TG ✓" : "○ TG ✗");
+    chip("chip-disk", disk > 3000 ? "on" : disk > 800 ? "warn" : "off", "LOCAL DISK " + fmtBytes(disk * 1048576) + " (buffer)");
+    var tg = status.telegram_ok ? "on" : "off";
+    chip("chip-tg", tg, status.telegram_ok ? "● CLOUD ∞ (" + (status.archive_count || 0) + " clips)" : "○ CLOUD ✗");
   }
 
   function renderChipsOffline() {
@@ -256,6 +282,9 @@
     v.muted = true;
     v.autoplay = true;
     v.playsInline = true;
+    var mb = $(c.panel).querySelector(".cam-mute");
+    if (mb) { mb.textContent = "🔇"; mb.classList.remove("sound-on"); }
+    c.unmuted = false;
 
     var started = false;
     var onOk = function () { started = true; camStarted[cid] = true; markOnline(cid); };
@@ -655,6 +684,26 @@
         goFullscreen(panel);
       };
     });
+    document.querySelectorAll("[data-mute]").forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        var c = cams[b.getAttribute("data-mute")];
+        var v = $(c.video);
+        if (v.muted) {
+          v.muted = false;
+          c.unmuted = true;
+          b.textContent = "🔊";
+          b.classList.add("sound-on");
+          try { v.play().catch(function () { }); } catch (err) { }
+        } else {
+          v.muted = true;
+          c.unmuted = false;
+          b.textContent = "🔇";
+          b.classList.remove("sound-on");
+        }
+        toast(v.muted ? "Sound muted" : "Sound on", "");
+      };
+    });
     document.querySelectorAll(".cam-panel video").forEach(function (v) {
       v.addEventListener("click", function (e) {
         e.stopPropagation();
@@ -721,7 +770,7 @@
       $("start-banner").classList.remove("hidden");
       initVideo();
       autoStart();
-      statusTimer = setInterval(function () { refreshStatus(); }, POLL_MS);
+      statusTimer = setInterval(function () { autoStart(); }, POLL_MS);
       urlTimer = setInterval(function () {
         if (!direct) {
           fetch(RAW_URL, { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (txt) {
