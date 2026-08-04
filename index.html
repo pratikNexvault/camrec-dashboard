@@ -125,6 +125,23 @@
       </div>
 
       <div class="card">
+        <h3>CAM 01 · CP PLUS</h3>
+        <p class="muted">URL badal gaya? Naya RTSP path CP Plus app se copy karke yahan daalo — save karte hi repo me sync + phone par auto-apply ho jata hai.</p>
+        <div class="grid2">
+          <label>IP Address<input type="text" id="c1-ip"></label>
+          <label>RTSP Port<input type="text" id="c1-port"></label>
+          <label>Username<input type="text" id="c1-user"></label>
+          <label>Password<input type="text" id="c1-pass" placeholder="(unchanged — empty to keep)"></label>
+          <label>Main RTSP Path<input type="text" id="c1-path" placeholder="TOKEN/live/channel0"></label>
+          <label>Sub RTSP Path<input type="text" id="c1-path-sub" placeholder="auto-fills from main"></label>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="c1-save">💾 Save Camera 1</button>
+        </div>
+        <div class="info-row"><span>Config repo</span><b id="s-cfg-repo" class="mono">--</b></div>
+      </div>
+
+      <div class="card">
         <h3>CAM 02 · QUBO SMART BULLET</h3>
         <p class="muted">Qubo is a cloud camera. Power it ON and connect to the same WiFi, then enter its LAN details below (find IP in Qubo app → Device Info / router client list). Auto-Discover can also find it.</p>
         <label class="chk"><input type="checkbox" id="q-enabled"> Enable Camera 2 (Qubo)</label>

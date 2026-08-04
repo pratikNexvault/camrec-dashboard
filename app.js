@@ -475,9 +475,17 @@
     api("/api/settings").then(function (s) {
       $("s-live-url").textContent = s.live_url || "—";
       $("s-repo").textContent = s.repo || "—";
+      $("s-cfg-repo").textContent = s.cfg_repo || "—";
       $("tg-chat").textContent = s.telegram_chat || "—";
       $("tg-ok").textContent = s.telegram_ok ? "Connected ✓" : "Not configured ✗";
       $("tg-last").textContent = (status && status.last_sync) || "—";
+      var c1 = s.cam1 || {};
+      $("c1-ip").value = c1.ip || "";
+      $("c1-port").value = c1.port || "5543";
+      $("c1-user").value = c1.user || "admin";
+      $("c1-pass").value = "";
+      $("c1-path").value = c1.path || "";
+      $("c1-path-sub").value = c1.path_sub || "";
       return api("/api/cam2");
     }).then(function (c) {
       $("q-enabled").checked = !!c.enabled;
@@ -506,6 +514,25 @@
       }
     }).catch(function () {
       toast("Could not load settings", "err");
+    });
+  }
+
+  function saveCam1() {
+    var body = {
+      ip: $("c1-ip").value.trim(),
+      port: $("c1-port").value.trim(),
+      user: $("c1-user").value.trim(),
+      pass: $("c1-pass").value,
+      path: $("c1-path").value.trim(),
+      path_sub: $("c1-path-sub").value.trim()
+    };
+    if (!body.ip) { toast("Camera 1 IP chahiye!", "err"); return; }
+    api("/api/cam1", { method: "POST", body: body }).then(function (r) {
+      toast("Camera 1 saved ✓ " + (r.message || "").slice(0, 60), "ok", 4000);
+      $("c1-pass").value = "";
+      setTimeout(refreshStatus, 2000);
+    }).catch(function (e) {
+      toast("Save failed: " + e.message, "err");
     });
   }
 
@@ -653,6 +680,7 @@
       b.onclick = function () { setLog(b.getAttribute("data-log")); };
     });
     $("btn-config2").onclick = function () { switchView("settings"); };
+    $("c1-save").onclick = saveCam1;
     $("q-save").onclick = saveCam2;
     $("q-test").onclick = testCam2;
     $("q-discover").onclick = runDiscover;
