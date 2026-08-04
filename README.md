@@ -26,3 +26,30 @@ Professional CCTV monitoring dashboard for 2 cameras (CP Plus + Qubo), served as
 - Player snaps to the live edge + auto-reloads on stall (no more 2-min jump-back / stuck)
 - Back buttons added to every sub-view for TV navigation
 
+## Configuration (v2.2)
+Camera / Telegram / recording settings live in the **PRIVATE** repo
+`pratikNexvault/camrec-config` — never in this public repo, because it
+contains camera credentials. This public repo only holds the web app +
+`live_url.txt` (the non-secret tunnel URL, updated automatically).
+
+On the device:
+- `config.local.sh` = machine bootstrap (GitHub token + repo/branch). Keep
+  it `chmod 600`.
+- `config.sh` (loader) pulls the latest config from the private repo every
+  30 min, falls back to the cached copy offline.
+- Change settings via the dashboard: **Settings → CAM 01 → Save** (saves +
+  pushes to the private repo + restarts that camera), or edit `config.sh`
+  directly in the private repo — every device auto-pulls it.
+
+### Token safety
+Never embed the GitHub token inside a git remote URL
+(`https://user:TOKEN@github.com/...`) — it gets written to `.git/config`
+and can leak. Use the credential store instead:
+
+```sh
+git config --global credential.helper store
+echo "https://<user>:<TOKEN>@github.com" > ~/.git-credentials
+chmod 600 ~/.git-credentials
+git remote set-url origin https://github.com/<user>/<repo>.git
+```
+
