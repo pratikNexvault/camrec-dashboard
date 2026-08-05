@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # cloudflared quick tunnel -> HLS server. Pushes live_url.txt to the NEW repo
 # (pratikNexvault/camrec-dashboard, main branch) via contents API.
 # The website reads it back from raw.githubusercontent without any token.

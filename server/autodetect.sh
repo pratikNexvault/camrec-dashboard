@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # Autodetect: run every 3 minutes from cron. When the Qubo camera appears on
 # the LAN, configure it as Camera 2 and start its services automatically.
 

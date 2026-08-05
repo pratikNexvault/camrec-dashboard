@@ -241,3 +241,61 @@ input:focus { outline: 2px solid rgba(29,95,180,.3); border-color: var(--blue); 
   .top-status .chip { font-size: 10px; padding: 3px 7px; }
   .clock { font-size: 12px; }
 }
+
+/* ---------- Dark Theme ---------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #090f1d;
+    --card: #111a2e;
+    --line: #1f2d48;
+    --text: #e1e7f0;
+    --muted: #8292a9;
+    --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    --blue-soft: #162544;
+  }
+  #topbar, .panel-head, .cam-tabs .tab, #actionbar {
+    background: #111a2e !important;
+    border-color: var(--line) !important;
+  }
+  #actionbar .tab-link {
+    background: #111a2e !important;
+    border-color: var(--line) !important;
+  }
+  #actionbar .tab-link.active {
+    background: var(--blue-soft) !important;
+    color: #38bdf8 !important;
+    border-color: var(--blue) !important;
+  }
+  .cam-tabs .tab.active {
+    background: var(--bg) !important;
+    color: #38bdf8 !important;
+    border-bottom-color: var(--bg) !important;
+    border-color: var(--line) !important;
+  }
+  input[type=text], input[type=password] {
+    background: #090f1d !important;
+    border-color: var(--line) !important;
+    color: #fff !important;
+  }
+  .item, #view-settings .card {
+    background: #111a2e !important;
+    border-color: var(--line) !important;
+  }
+  .item .name {
+    color: #fff !important;
+  }
+  .discover-out {
+    background: #15223c !important;
+    border-color: var(--blue) !important;
+  }
+  .discover-out .d-item {
+    border-bottom-color: rgba(29,95,180,.3) !important;
+  }
+  .discover-out .d-item code {
+    background: #090f1d !important;
+    color: #fff !important;
+  }
+  .logo-txt {
+    color: #38bdf8 !important;
+  }
+}

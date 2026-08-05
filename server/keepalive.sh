@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # Keepalive: run every minute from cron. Ensures the supervisor daemon is up
 # (it in turn restarts any dead service). Also holds the Android wake lock.
 

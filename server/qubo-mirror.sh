@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # Qubo screen mirror: streams THIS phone's display (Qubo app open in the
 # foreground) as CAM 2 at /qubo/live.m3u8.
 # The Qubo Smart Bullet has no RTSP/web stream, so the Qubo app running on

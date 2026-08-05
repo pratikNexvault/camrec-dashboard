@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # CamRec Security - central config (NEW repo: pratikNexvault/camrec-dashboard)
 
 # ---- Camera 1: CP Plus e34a (confirmed working) ----

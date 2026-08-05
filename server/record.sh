@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # Continuous recording: camera main stream -> mp4 segments (H264 720p + AAC)
 # Usage: record.sh [cam]   cam = e34a (default) | qubo
 

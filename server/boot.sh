@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # Boot: run once at phone/container boot (@reboot cron).
 # Starts the supervisor daemon which brings up all services.
 

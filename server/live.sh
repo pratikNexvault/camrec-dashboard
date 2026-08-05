@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # Live HLS + snapshot.  ONE ffmpeg -> HLS (4s segments, 8-seg window ~32s)
 # + MJPEG snapshot (1 fps) fallback for old TV browsers.
 # v2 fixes:

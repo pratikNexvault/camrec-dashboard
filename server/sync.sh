@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # Upload completed recordings to Telegram (free, unlimited), then prune local files.
 # Maintains drive.json index used by the web app for archives.
 # Usage: sync.sh [cam]   cam = e34a (default) | qubo

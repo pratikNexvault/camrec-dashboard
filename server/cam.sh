@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # Control script: start / stop / status / sync / log  (+ qubo support)
 # Usage: ./cam.sh {start|stop|restart|status|sync [cam]|log|start_qubo|stop_qubo}
 

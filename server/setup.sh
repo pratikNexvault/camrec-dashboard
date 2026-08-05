@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # One-time setup / repair: installs deps, links everything, copies dashboard
 # into web/, sets up cron. Run: bash setup.sh
 # (Optional) BRANCH/REPO env override for the website source.

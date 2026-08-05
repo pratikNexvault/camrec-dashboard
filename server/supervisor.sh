@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 # Supervisor daemon: watch all camrec services, restart any that die.
 # Usage: supervisor.sh [interval_seconds]    (default 10)
 #        supervisor.sh ensure-once          (start missing services, don't loop)
